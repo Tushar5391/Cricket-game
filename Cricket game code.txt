@@ -1,0 +1,168 @@
+"""
+Simple CLI Cricket Game (hand-cricket style)
+
+Run: python cricket_game.py        # interactive
+Run demo: python cricket_game.py --demo
+"""
+import random
+import sys
+
+
+def toss():
+    print("Tossing the coin...")
+    choice = random.choice(['Heads', 'Tails'])
+    print(f"Toss result: {choice}")
+    return choice
+
+
+def get_int_input(prompt, min_val=0, max_val=6):
+    while True:
+        try:
+            v = int(input(prompt))
+            if min_val <= v <= max_val:
+                return v
+        except Exception:
+            pass
+        print(f"Please enter an integer between {min_val} and {max_val}.")
+
+
+def play_innings(batting_is_user, overs, target=None, demo_mode=False):
+    balls = overs * 6
+    wickets = 0
+    runs = 0
+    for ball in range(1, balls + 1):
+        if wickets >= 10:
+            print("All out!")
+            break
+
+        if demo_mode:
+            if batting_is_user:
+                batter_choice = random.randint(0, 6)
+                bowler_choice = random.randint(0, 6)
+            else:
+                batter_choice = random.randint(0, 6)
+                bowler_choice = random.randint(0, 6)
+        else:
+            if batting_is_user:
+                batter_choice = get_int_input("Your shot (0-6): ")
+                bowler_choice = random.randint(0, 6)
+                print(f"Bowler bowls: {bowler_choice}")
+            else:
+                batter_choice = random.randint(0, 6)
+                bowler_choice = get_int_input("Your bowl (0-6): ")
+                print(f"Batter plays: {batter_choice}")
+
+        if batter_choice == bowler_choice:
+            wickets += 1
+            if not demo_mode:
+                print(f"WICKET! ({wickets} down)")
+        else:
+            runs += batter_choice
+            if not demo_mode:
+                print(f"Runs scored: {batter_choice} | Total: {runs}")
+
+        # chasing check
+        if target is not None and runs > target:
+            # chased successfully
+            break
+
+    return runs, wickets
+
+
+def interactive_game():
+    print("Welcome to the simple Cricket Game!")
+    overs = 2
+    try:
+        ov = int(input("Enter overs per innings (1-5 recommended): "))
+        if ov > 0:
+            overs = ov
+    except Exception:
+        pass
+
+    # toss
+    user_call = input("Call the toss: Heads or Tails? ").strip().capitalize()
+    result = toss()
+    user_won = (user_call == result)
+    if user_won:
+        print("You won the toss!")
+        choice = input("Choose to Bat or Bowl? (bat/bowl): ").strip().lower()
+        user_bats_first = choice.startswith('b') and choice != 'bowl' or choice == 'bat'
+        if choice == 'bowl':
+            user_bats_first = False
+    else:
+        print("CPU won the toss.")
+        cpu_choice = random.choice(['bat', 'bowl'])
+        print(f"CPU chooses to {cpu_choice} first.")
+        user_bats_first = (cpu_choice == 'bowl')
+
+    # First innings
+    if user_bats_first:
+        print("You bat first.")
+        r1, w1 = play_innings(True, overs)
+        print(f"End of innings: You {r1}/{w1}")
+        print("Now CPU will chase.")
+        r2, w2 = play_innings(False, overs, target=r1)
+        print(f"CPU scored {r2}/{w2}")
+    else:
+        print("CPU bats first.")
+        r1, w1 = play_innings(False, overs)
+        print(f"End of innings: CPU {r1}/{w1}")
+        print("Now you will chase.")
+        r2, w2 = play_innings(True, overs, target=r1)
+        print(f"You scored {r2}/{w2}")
+
+    # Result
+    if user_bats_first:
+        user_score = r1
+        cpu_score = r2
+    else:
+        user_score = r2
+        cpu_score = r1
+
+    if user_score > cpu_score:
+        print("You win!")
+    elif user_score < cpu_score:
+        print("CPU wins!")
+    else:
+        print("It's a tie!")
+
+
+def demo_run():
+    print("Demo mode: 2-over match, automated choices")
+    overs = 2
+    # coin toss
+    user_bats_first = random.choice([True, False])
+    if user_bats_first:
+        print("Demo: User bats first")
+        r1, w1 = play_innings(True, overs, demo_mode=True)
+        print(f"End of innings: User {r1}/{w1}")
+        r2, w2 = play_innings(False, overs, target=r1, demo_mode=True)
+        print(f"End of innings: CPU {r2}/{w2}")
+    else:
+        print("Demo: CPU bats first")
+        r1, w1 = play_innings(False, overs, demo_mode=True)
+        print(f"End of innings: CPU {r1}/{w1}")
+        r2, w2 = play_innings(True, overs, target=r1, demo_mode=True)
+        print(f"End of innings: User {r2}/{w2}")
+
+    if user_bats_first:
+        user_score = r1
+        cpu_score = r2
+    else:
+        user_score = r2   
+        cpu_score = r1
+
+    print(f"Final: User {user_score} - CPU {cpu_score}")
+    if user_score > cpu_score:
+        print("Demo result: User wins")
+    elif user_score < cpu_score:
+        print("Demo result: CPU wins")
+    else:
+        print("Demo result: Tie")
+
+
+if __name__ == '__main__':
+    if '--demo' in sys.argv:
+        demo_run()
+    else:
+        interactive_game()
